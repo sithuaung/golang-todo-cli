@@ -74,6 +74,25 @@ func (u *TaskUsecase) MarkAsCompleted(id int64) error {
 	return nil
 }
 
+func (u *TaskUsecase) MarkAsActive(id int64) error {
+	task, err := u.repo.GetByID(id)
+	if err != nil {
+		return fmt.Errorf("failed to get task: %w", err)
+	}
+
+	if !task.IsCompleted() {
+		return fmt.Errorf("task is already active")
+	}
+
+	task.MarkAsActive()
+
+	if err := u.repo.Update(task); err != nil {
+		return fmt.Errorf("failed to update task: %w", err)
+	}
+
+	return nil
+}
+
 func (u *TaskUsecase) UpdateTask(task *domain.Task) error {
 	if strings.TrimSpace(task.Title) == "" {
 		return fmt.Errorf("task title cannot be empty")

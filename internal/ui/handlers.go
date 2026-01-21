@@ -28,15 +28,7 @@ func (m Model) handleListViewKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m Model) handleListNormalMode(key string) (tea.Model, tea.Cmd) {
-	// Separate tasks by status
-	var activeTasks, completedTasks []domain.Task
-	for _, task := range m.filteredTasks {
-		if task.IsCompleted() {
-			completedTasks = append(completedTasks, task)
-		} else {
-			activeTasks = append(activeTasks, task)
-		}
-	}
+	activeTasks, completedTasks := splitTasksByStatus(m.filteredTasks)
 
 	switch key {
 	case "q":
@@ -185,14 +177,7 @@ func (m Model) executeCommand(command string) (tea.Model, tea.Cmd) {
 
 	case "edit":
 		// Get the currently selected task
-		var activeTasks, completedTasks []domain.Task
-		for _, task := range m.filteredTasks {
-			if task.IsCompleted() {
-				completedTasks = append(completedTasks, task)
-			} else {
-				activeTasks = append(activeTasks, task)
-			}
-		}
+		activeTasks, completedTasks := splitTasksByStatus(m.filteredTasks)
 
 		var selectedTask *domain.Task
 		if m.activeColumn == ActiveColumn && m.cursor < len(activeTasks) {
@@ -219,14 +204,7 @@ func (m Model) executeCommand(command string) (tea.Model, tea.Cmd) {
 
 	case "done":
 		// Separate tasks by status to find the correct one
-		var activeTasks, completedTasks []domain.Task
-		for _, task := range m.filteredTasks {
-			if task.IsCompleted() {
-				completedTasks = append(completedTasks, task)
-			} else {
-				activeTasks = append(activeTasks, task)
-			}
-		}
+		activeTasks, completedTasks := splitTasksByStatus(m.filteredTasks)
 
 		// Get task from current column
 		var taskID int64
@@ -243,6 +221,28 @@ func (m Model) executeCommand(command string) (tea.Model, tea.Cmd) {
 			m.err = err
 		} else {
 			m.message = "Task marked as completed"
+			return m, m.loadTasks
+		}
+
+	case "undone":
+		// Separate tasks by status to find the correct one
+		activeTasks, completedTasks := splitTasksByStatus(m.filteredTasks)
+
+		// Get task from current column
+		var taskID int64
+		if m.activeColumn == ActiveColumn && m.cursor < len(activeTasks) {
+			taskID = activeTasks[m.cursor].ID
+		} else if m.activeColumn == CompletedColumn && m.cursor < len(completedTasks) {
+			taskID = completedTasks[m.cursor].ID
+		} else {
+			m.err = fmt.Errorf("no task selected")
+			return m, nil
+		}
+
+		if err := m.taskUsecase.MarkAsActive(taskID); err != nil {
+			m.err = err
+		} else {
+			m.message = "Task marked as active"
 			return m, m.loadTasks
 		}
 
@@ -269,6 +269,19 @@ func (m Model) executeCommand(command string) (tea.Model, tea.Cmd) {
 	}
 
 	return m, nil
+}
+
+func splitTasksByStatus(tasks []domain.Task) ([]domain.Task, []domain.Task) {
+	var activeTasks, completedTasks []domain.Task
+	for _, task := range tasks {
+		if task.IsCompleted() {
+			completedTasks = append(completedTasks, task)
+		} else {
+			activeTasks = append(activeTasks, task)
+		}
+	}
+	domain.SortTasksByPriorityDesc(activeTasks)
+	return activeTasks, completedTasks
 }
 
 func (m Model) performSearch(query string) Model {
@@ -542,6 +555,7 @@ func generateHelpContent() string {
 	b.WriteString("  :new-task                 Create a new task\n")
 	b.WriteString("  :edit                     Edit selected task\n")
 	b.WriteString("  :done                     Mark task as completed\n")
+	b.WriteString("  :undone                   Mark task as active\n")
 	b.WriteString("  :truncate-completed-task  Delete all completed tasks\n")
 	b.WriteString("  tab                       Auto-complete command\n")
 	b.WriteString("  enter                     Execute command\n")
@@ -563,6 +577,7 @@ var availableCommands = []string{
 	"new-task",
 	"edit",
 	"done",
+	"undone",
 	"truncate-completed-task",
 }
 

@@ -65,6 +65,13 @@ func (t *Task) MarkAsCompleted() {
 	t.UpdatedAt = now
 }
 
+func (t *Task) MarkAsActive() {
+	now := time.Now()
+	t.Status = StatusPending
+	t.CompletedAt = nil
+	t.UpdatedAt = now
+}
+
 func (t *Task) IsCompleted() bool {
 	return t.Status == StatusCompleted
 }

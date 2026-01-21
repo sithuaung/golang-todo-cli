@@ -6,7 +6,7 @@ A terminal-based todo application with vim-like keybindings, built with Go and B
 
 - **Vim-like Navigation**: Use `j` and `k` keys to navigate tasks
 - **Full-text Search**: Search tasks with FTS5-powered search (type `/` to search)
-- **Command Mode**: Execute commands like `:new-task` and `:done`
+- **Command Mode**: Execute commands like `:new-task`, `:done`, and `:undone`
 - **Detail View**: View full task details by pressing `enter`
 - **SQLite Database**: All tasks are persisted in a local SQLite database
 - **Modern TUI**: Beautiful terminal interface powered by Bubbletea and Lipgloss
@@ -68,6 +68,7 @@ Commands are entered by pressing `:` followed by the command name:
 
 - `:new-task` - Create a new task
 - `:done` - Mark the selected task as completed
+- `:undone` - Mark the selected task as active
 - `:truncate-completed-task` - Delete all completed tasks
 - `tab` - Auto-complete command
 - `enter` - Execute the command

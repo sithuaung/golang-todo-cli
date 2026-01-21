@@ -33,6 +33,7 @@ func RenderListView(tasks []domain.Task, cursor int, activeColumn int, width int
 			activeTasks = append(activeTasks, task)
 		}
 	}
+	domain.SortTasksByPriorityDesc(activeTasks)
 
 	var content strings.Builder
 
@@ -89,6 +90,7 @@ func renderEmptyState(width, height, contentWidth int) string {
 		{"h / l", "Switch columns"},
 		{"Enter", "View task details"},
 		{":done", "Mark task as complete"},
+		{":undone", "Mark task as active"},
 		{"?", "Show help"},
 		{"q", "Quit"},
 	}

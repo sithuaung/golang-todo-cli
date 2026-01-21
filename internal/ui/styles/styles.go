@@ -3,15 +3,15 @@ package styles
 import "github.com/charmbracelet/lipgloss"
 
 var (
-	// Tokyo Night color palette
-	primaryColor   = lipgloss.Color("111")  // Blue #7aa2f7
-	secondaryColor = lipgloss.Color("141")  // Purple #bb9af7
-	accentColor    = lipgloss.Color("117")  // Cyan #7dcfff
-	successColor   = lipgloss.Color("150")  // Green #9ece6a
-	warningColor   = lipgloss.Color("215")  // Orange #ff9e64
-	errorColor     = lipgloss.Color("210")  // Red #f7768e
-	mutedColor     = lipgloss.Color("243")  // Medium gray - visible but muted
-	borderColor    = lipgloss.Color("237")  // Border gray
+	// Orange theme palette
+	primaryColor   = lipgloss.Color("208") // Deep orange
+	secondaryColor = lipgloss.Color("214") // Amber
+	accentColor    = lipgloss.Color("220") // Warm yellow
+	successColor   = lipgloss.Color("150") // Green
+	warningColor   = lipgloss.Color("208") // Orange
+	errorColor     = lipgloss.Color("203") // Red
+	mutedColor     = lipgloss.Color("243") // Medium gray - visible but muted
+	borderColor    = lipgloss.Color("239") // Warm gray border
 
 	// Base styles
 	BaseStyle = lipgloss.NewStyle().
@@ -118,13 +118,13 @@ var (
 				Foreground(mutedColor)
 
 	PriorityLowStyle = lipgloss.NewStyle().
-				Foreground(successColor)
+				Foreground(lipgloss.Color("82"))
 
 	PriorityMediumStyle = lipgloss.NewStyle().
-				Foreground(warningColor)
+				Foreground(lipgloss.Color("220"))
 
 	PriorityHighStyle = lipgloss.NewStyle().
-				Foreground(errorColor).
+				Foreground(lipgloss.Color("203")).
 				Bold(true)
 
 	PrioritySelectedStyle = lipgloss.NewStyle().

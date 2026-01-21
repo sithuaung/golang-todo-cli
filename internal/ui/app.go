@@ -190,6 +190,8 @@ func (m Model) View() string {
 		return "Loading..."
 	}
 
+	const topPadding = 1
+
 	var content string
 	switch m.currentView {
 	case ListView:
@@ -206,10 +208,14 @@ func (m Model) View() string {
 
 	statusBar := m.renderStatusBar()
 
-	availableHeight := m.height - lipgloss.Height(statusBar)
+	availableHeight := m.height - lipgloss.Height(statusBar) - topPadding
+	if availableHeight < 0 {
+		availableHeight = 0
+	}
 	content = lipgloss.NewStyle().Height(availableHeight).Render(content)
 
-	return lipgloss.JoinVertical(lipgloss.Left, content, statusBar)
+	page := lipgloss.JoinVertical(lipgloss.Left, content, statusBar)
+	return lipgloss.NewStyle().PaddingTop(topPadding).Render(page)
 }
 
 func (m Model) renderStatusBar() string {

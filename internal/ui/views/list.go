@@ -3,34 +3,29 @@ package views
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/sithuaung/gtd/internal/domain"
 	"github.com/sithuaung/gtd/internal/ui/styles"
 )
 
+// Column widths for the table
+const (
+	statusCol   = 4
+	priorityCol = 10
+	dateCol     = 12
+)
+
 func RenderListView(tasks []domain.Task, cursor int, activeColumn int, width int, height int) string {
+	contentWidth := max((width*2)/3, 90)
+
 	if len(tasks) == 0 {
-		contentWidth := max((width*2)/3, 80)
-
-		emptyContent := styles.InfoStyle.Render("No tasks found. Press ':new-task' to create one.")
-		borderedEmpty := styles.BorderStyle.
-			Width(contentWidth - 4).
-			MarginTop(2).
-			Render(emptyContent)
-
-		return lipgloss.Place(
-			width,
-			height,
-			lipgloss.Center,
-			lipgloss.Top,
-			borderedEmpty,
-		)
+		return renderEmptyState(width, height, contentWidth)
 	}
 
 	// Separate tasks by status
 	var activeTasks, completedTasks []domain.Task
-
 	for _, task := range tasks {
 		if task.IsCompleted() {
 			completedTasks = append(completedTasks, task)
@@ -39,78 +34,34 @@ func RenderListView(tasks []domain.Task, cursor int, activeColumn int, width int
 		}
 	}
 
-	// Calculate content width (2/3 of screen, minimum 80)
-	contentWidth := max((width*2)/3, 100)
-	columnWidth := (contentWidth - 4) / 2 // Split into two columns with gap
+	var content strings.Builder
 
-	// Constants for column types (0 = Active, 1 = Completed)
-	const (
-		activeColType    = 0
-		completedColType = 1
-	)
+	// Render Active Tasks section
+	content.WriteString(renderTableSection(
+		"Active Tasks",
+		activeTasks,
+		cursor,
+		activeColumn == 0, // isActiveSection
+		contentWidth-6,
+	))
 
-	// Build Active Tasks column
-	var activeColBuilder strings.Builder
+	content.WriteString("\n")
 
-	// Header
-	activeHeader := styles.DetailTitleStyle.Render(fmt.Sprintf("Active Tasks (%d)", len(activeTasks)))
-	activeColBuilder.WriteString(activeHeader + "\n\n")
-
-	// Tasks
-	if len(activeTasks) == 0 {
-		activeColBuilder.WriteString(styles.InfoStyle.Render("No active tasks") + "\n")
-	} else {
-		for i, task := range activeTasks {
-			isSelected := activeColumn == activeColType && cursor == i
-			taskLine := fmt.Sprintf("%d. %s", i+1, renderTaskItemSimple(task, isSelected))
-			activeColBuilder.WriteString(taskLine + "\n")
-		}
-	}
-
-	// Build Completed Tasks column
-	var completedColBuilder strings.Builder
-
-	// Header
-	completedHeader := styles.DetailTitleStyle.Render(fmt.Sprintf("Completed Tasks (%d)", len(completedTasks)))
-	completedColBuilder.WriteString(completedHeader + "\n\n")
-
-	// Tasks
-	if len(completedTasks) == 0 {
-		completedColBuilder.WriteString(styles.InfoStyle.Render("No completed tasks") + "\n")
-	} else {
-		for i, task := range completedTasks {
-			isSelected := activeColumn == completedColType && cursor == i
-			taskLine := fmt.Sprintf("%d. %s", i+1, renderTaskItemSimple(task, isSelected))
-			completedColBuilder.WriteString(taskLine + "\n")
-		}
-	}
-
-	// Style each column
-	activeColStyle := lipgloss.NewStyle().
-		Width(columnWidth).
-		Padding(0, 1)
-
-	completedColStyle := lipgloss.NewStyle().
-		Width(columnWidth).
-		Padding(0, 1)
-
-	activeRendered := activeColStyle.Render(activeColBuilder.String())
-	completedRendered := completedColStyle.Render(completedColBuilder.String())
-
-	// Join columns side by side
-	twoColumns := lipgloss.JoinHorizontal(
-		lipgloss.Top,
-		activeRendered,
-		completedRendered,
-	)
+	// Render Completed Tasks section
+	content.WriteString(renderTableSection(
+		"Completed Tasks",
+		completedTasks,
+		cursor,
+		activeColumn == 1, // isActiveSection
+		contentWidth-6,
+	))
 
 	// Wrap with border
 	bordered := styles.BorderStyle.
 		Width(contentWidth).
-		MarginTop(2).
-		Render(twoColumns)
+		MarginTop(1).
+		Render(content.String())
 
-	// Center the content
 	return lipgloss.Place(
 		width,
 		height,
@@ -120,8 +71,98 @@ func RenderListView(tasks []domain.Task, cursor int, activeColumn int, width int
 	)
 }
 
-func renderTaskItemSimple(task domain.Task, selected bool) string {
-	// Status indicator
+func renderEmptyState(width, height, contentWidth int) string {
+	var content strings.Builder
+
+	title := styles.SectionTitleStyle.Render("Welcome to GTD")
+	content.WriteString(title + "\n\n")
+
+	content.WriteString(styles.InfoStyle.Render("No tasks yet. Get started with these commands:") + "\n\n")
+
+	// Command table
+	commands := []struct {
+		key  string
+		desc string
+	}{
+		{":new-task", "Create a new task"},
+		{"j / k", "Navigate up/down"},
+		{"h / l", "Switch columns"},
+		{"Enter", "View task details"},
+		{":done", "Mark task as complete"},
+		{"?", "Show help"},
+		{"q", "Quit"},
+	}
+
+	for _, cmd := range commands {
+		keyStyle := styles.HelpKeyStyle.Width(16).Render(cmd.key)
+		descStyle := styles.HelpDescStyle.Render(cmd.desc)
+		fmt.Fprintf(&content, "  %s  %s\n", keyStyle, descStyle)
+	}
+
+	borderedEmpty := styles.BorderStyle.
+		Width(contentWidth - 4).
+		MarginTop(2).
+		Render(content.String())
+
+	return lipgloss.Place(
+		width,
+		height,
+		lipgloss.Center,
+		lipgloss.Top,
+		borderedEmpty,
+	)
+}
+
+func renderTableSection(title string, tasks []domain.Task, cursor int, isActiveSection bool, tableWidth int) string {
+	var content strings.Builder
+
+	// Section title with count
+	titleWithCount := fmt.Sprintf("%s (%d)", title, len(tasks))
+	content.WriteString(styles.SectionTitleStyle.Render(titleWithCount) + "\n\n")
+
+	if len(tasks) == 0 {
+		content.WriteString(styles.InfoStyle.Render("  No tasks") + "\n")
+		return content.String()
+	}
+
+	// Calculate dynamic title width
+	dynamicTitleWidth := tableWidth - statusCol - priorityCol - dateCol - 12
+
+	// Table header
+	header := renderTableHeader(dynamicTitleWidth)
+	content.WriteString(header + "\n")
+
+	// Divider line
+	divider := styles.TableDividerStyle.Render(strings.Repeat("─", tableWidth-4))
+	content.WriteString(divider + "\n")
+
+	// Table rows
+	for i, task := range tasks {
+		isSelected := isActiveSection && cursor == i
+		row := renderTableRow(task, isSelected, dynamicTitleWidth)
+		content.WriteString(row + "\n")
+	}
+
+	return content.String()
+}
+
+func renderTableHeader(titleWidth int) string {
+	statusHeader := styles.TableHeaderStyle.Width(statusCol).Render("")
+	titleHeader := styles.TableHeaderStyle.Width(titleWidth).Render("Title")
+	priorityHeader := styles.TableHeaderStyle.Width(priorityCol).Render("Priority")
+	dateHeader := styles.TableHeaderStyle.Width(dateCol).Render("Created")
+
+	return lipgloss.JoinHorizontal(
+		lipgloss.Top,
+		statusHeader,
+		titleHeader,
+		priorityHeader,
+		dateHeader,
+	)
+}
+
+func renderTableRow(task domain.Task, selected bool, titleWidth int) string {
+	// Status icon
 	var statusIcon string
 	if task.IsCompleted() {
 		statusIcon = "✓"
@@ -129,22 +170,68 @@ func renderTaskItemSimple(task domain.Task, selected bool) string {
 		statusIcon = "○"
 	}
 
-	// Priority indicator
-	priorityIcon := task.Priority.Icon()
-	var priorityPart string
-	if priorityIcon != "" {
-		priorityPart = " " + priorityIcon
+	// Priority display
+	priorityText := formatPriority(task.Priority)
+
+	// Date display
+	dateText := formatDate(task.CreatedAt)
+
+	// Title (truncate if needed)
+	title := task.Title
+	if len(title) > titleWidth-2 {
+		title = title[:titleWidth-5] + "..."
 	}
 
-	// Build content
-	content := fmt.Sprintf("%s %s%s", statusIcon, task.Title, priorityPart)
-
-	// Apply styling
+	// Choose style based on state
+	var rowStyle lipgloss.Style
 	if selected {
-		return styles.TaskItemSelectedStyle.Render(content)
+		rowStyle = styles.TableRowSelectedStyle
 	} else if task.IsCompleted() {
-		return styles.TaskCompletedStyle.Render(content)
+		rowStyle = styles.TableRowCompletedStyle
+	} else {
+		rowStyle = styles.TableRowStyle
 	}
-	return content
+
+	// Build the row
+	statusCell := rowStyle.Width(statusCol).Render(statusIcon)
+	titleCell := rowStyle.Width(titleWidth).Render(title)
+	priorityCell := rowStyle.Width(priorityCol).Render(priorityText)
+	dateCell := rowStyle.Width(dateCol).Render(dateText)
+
+	return lipgloss.JoinHorizontal(
+		lipgloss.Top,
+		statusCell,
+		titleCell,
+		priorityCell,
+		dateCell,
+	)
 }
 
+func formatPriority(p domain.Priority) string {
+	switch p {
+	case domain.PriorityHigh:
+		return "↑ High"
+	case domain.PriorityMedium:
+		return "→ Med"
+	case domain.PriorityLow:
+		return "↓ Low"
+	default:
+		return "  -"
+	}
+}
+
+func formatDate(t time.Time) string {
+	now := time.Now()
+	diff := now.Sub(t)
+
+	switch {
+	case diff < 24*time.Hour:
+		return "Today"
+	case diff < 48*time.Hour:
+		return "Yesterday"
+	case diff < 7*24*time.Hour:
+		return fmt.Sprintf("%dd ago", int(diff.Hours()/24))
+	default:
+		return t.Format("Jan 2")
+	}
+}

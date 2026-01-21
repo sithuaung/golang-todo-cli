@@ -136,4 +136,33 @@ var (
 	PriorityUnselectedStyle = lipgloss.NewStyle().
 				Foreground(lipgloss.Color("189")).
 				Padding(0, 1)
+
+	// Table styles (Claude Code welcome screen style)
+	TableHeaderStyle = lipgloss.NewStyle().
+				Foreground(mutedColor).
+				Bold(true).
+				Padding(0, 1)
+
+	TableRowStyle = lipgloss.NewStyle().
+			Foreground(lipgloss.Color("189")).
+			Padding(0, 1)
+
+	TableRowSelectedStyle = lipgloss.NewStyle().
+				Foreground(lipgloss.Color("16")).
+				Background(primaryColor).
+				Padding(0, 1).
+				Bold(true)
+
+	TableRowCompletedStyle = lipgloss.NewStyle().
+				Foreground(mutedColor).
+				Strikethrough(true).
+				Padding(0, 1)
+
+	TableDividerStyle = lipgloss.NewStyle().
+				Foreground(borderColor)
+
+	SectionTitleStyle = lipgloss.NewStyle().
+				Foreground(primaryColor).
+				Bold(true).
+				MarginBottom(1)
 )

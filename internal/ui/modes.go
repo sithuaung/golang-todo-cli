@@ -28,4 +28,5 @@ const (
 	DetailView
 	HelpView
 	NewTaskView
+	EditTaskView
 )

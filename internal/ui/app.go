@@ -43,6 +43,13 @@ type Model struct {
 	newTaskPriority    domain.Priority
 	newTaskFormField   int // 0=title, 1=description, 2=priority
 
+	// Edit task form
+	editTaskID          int64
+	editTaskTitle       textinput.Model
+	editTaskDescription textinput.Model
+	editTaskPriority    domain.Priority
+	editTaskFormField   int // 0=title, 1=description, 2=priority
+
 	// Detail view
 	detailTask *domain.Task
 
@@ -68,21 +75,32 @@ func NewModel(taskUsecase *usecase.TaskUsecase) Model {
 	descInput.Placeholder = "Task description (optional)"
 	descInput.Prompt = "> "
 
+	editTitleInput := textinput.New()
+	editTitleInput.Placeholder = "Task title"
+	editTitleInput.Prompt = "> "
+
+	editDescInput := textinput.New()
+	editDescInput.Placeholder = "Task description (optional)"
+	editDescInput.Prompt = "> "
+
 	return Model{
-		taskUsecase:        taskUsecase,
-		currentView:        ListView,
-		inputMode:          NormalMode,
-		tasks:              []domain.Task{},
-		filteredTasks:      []domain.Task{},
-		cursor:             0,
-		activeColumn:       ActiveColumn,
-		keyMap:             DefaultKeyMap(),
-		commandInput:       commandInput,
-		searchInput:        searchInput,
-		newTaskTitle:       titleInput,
-		newTaskDescription: descInput,
-		newTaskFormField:   0,
-		helpContent:        generateHelpContent(),
+		taskUsecase:         taskUsecase,
+		currentView:         ListView,
+		inputMode:           NormalMode,
+		tasks:               []domain.Task{},
+		filteredTasks:       []domain.Task{},
+		cursor:              0,
+		activeColumn:        ActiveColumn,
+		keyMap:              DefaultKeyMap(),
+		commandInput:        commandInput,
+		searchInput:         searchInput,
+		newTaskTitle:        titleInput,
+		newTaskDescription:  descInput,
+		newTaskFormField:    0,
+		editTaskTitle:       editTitleInput,
+		editTaskDescription: editDescInput,
+		editTaskFormField:   0,
+		helpContent:         generateHelpContent(),
 	}
 }
 
@@ -160,6 +178,8 @@ func (m Model) handleKeyPress(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleHelpViewKeys(msg)
 	case NewTaskView:
 		return m.handleNewTaskViewKeys(msg)
+	case EditTaskView:
+		return m.handleEditTaskViewKeys(msg)
 	}
 
 	return m, nil
@@ -180,6 +200,8 @@ func (m Model) View() string {
 		content = m.renderHelpView()
 	case NewTaskView:
 		content = m.renderNewTaskView()
+	case EditTaskView:
+		content = m.renderEditTaskView()
 	}
 
 	statusBar := m.renderStatusBar()

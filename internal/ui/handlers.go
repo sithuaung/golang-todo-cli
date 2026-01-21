@@ -183,6 +183,40 @@ func (m Model) executeCommand(command string) (tea.Model, tea.Cmd) {
 		m.newTaskDescription.Blur()
 		m.err = nil
 
+	case "edit":
+		// Get the currently selected task
+		var activeTasks, completedTasks []domain.Task
+		for _, task := range m.filteredTasks {
+			if task.IsCompleted() {
+				completedTasks = append(completedTasks, task)
+			} else {
+				activeTasks = append(activeTasks, task)
+			}
+		}
+
+		var selectedTask *domain.Task
+		if m.activeColumn == ActiveColumn && m.cursor < len(activeTasks) {
+			selectedTask = &activeTasks[m.cursor]
+		} else if m.activeColumn == CompletedColumn && m.cursor < len(completedTasks) {
+			selectedTask = &completedTasks[m.cursor]
+		}
+
+		if selectedTask == nil {
+			m.err = fmt.Errorf("no task selected")
+			return m, nil
+		}
+
+		// Populate edit form with current task data
+		m.editTaskID = selectedTask.ID
+		m.editTaskTitle.SetValue(selectedTask.Title)
+		m.editTaskDescription.SetValue(selectedTask.Description)
+		m.editTaskPriority = selectedTask.Priority
+		m.editTaskFormField = 0
+		m.editTaskTitle.Focus()
+		m.editTaskDescription.Blur()
+		m.currentView = EditTaskView
+		m.err = nil
+
 	case "done":
 		// Separate tasks by status to find the correct one
 		var activeTasks, completedTasks []domain.Task
@@ -334,32 +368,134 @@ func (m Model) handleNewTaskViewKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.newTaskTitle.Focus()
 		}
 
-	case "left", "h":
-		// Cycle priority backward (only when on priority field)
+	default:
+		// Handle priority field navigation or text input
 		if m.newTaskFormField == 2 {
-			if m.newTaskPriority > domain.PriorityNone {
-				m.newTaskPriority--
+			// On priority field - handle arrow keys
+			switch key {
+			case "left", "h":
+				if m.newTaskPriority > domain.PriorityNone {
+					m.newTaskPriority--
+				} else {
+					m.newTaskPriority = domain.PriorityHigh
+				}
+			case "right", "l":
+				if m.newTaskPriority < domain.PriorityHigh {
+					m.newTaskPriority++
+				} else {
+					m.newTaskPriority = domain.PriorityNone
+				}
+			}
+		} else {
+			// On text fields - pass all keys to text input
+			switch m.newTaskFormField {
+			case 0:
+				m.newTaskTitle, cmd = m.newTaskTitle.Update(msg)
+			case 1:
+				m.newTaskDescription, cmd = m.newTaskDescription.Update(msg)
+			}
+		}
+	}
+
+	return m, cmd
+}
+
+// Edit task view handlers
+func (m Model) handleEditTaskViewKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	key := msg.String()
+	var cmd tea.Cmd
+
+	switch key {
+	case "esc":
+		m.currentView = ListView
+		m.editTaskTitle.SetValue("")
+		m.editTaskDescription.SetValue("")
+		m.editTaskPriority = domain.PriorityNone
+		m.editTaskFormField = 0
+		m.editTaskID = 0
+		m.err = nil
+
+	case "enter":
+		switch m.editTaskFormField {
+		case 0:
+			// Move to description field
+			m.editTaskFormField = 1
+			m.editTaskTitle.Blur()
+			m.editTaskDescription.Focus()
+		case 1:
+			// Move to priority field
+			m.editTaskFormField = 2
+			m.editTaskDescription.Blur()
+		case 2:
+			// Save task
+			title := m.editTaskTitle.Value()
+			description := m.editTaskDescription.Value()
+
+			// Get the task and update it
+			task, err := m.taskUsecase.GetTask(m.editTaskID)
+			if err != nil {
+				m.err = err
+				return m, nil
+			}
+
+			task.Title = title
+			task.Description = description
+			task.Priority = m.editTaskPriority
+
+			if err := m.taskUsecase.UpdateTask(task); err != nil {
+				m.err = err
 			} else {
-				m.newTaskPriority = domain.PriorityHigh
+				m.message = "Task updated successfully"
+				m.currentView = ListView
+				m.editTaskTitle.SetValue("")
+				m.editTaskDescription.SetValue("")
+				m.editTaskPriority = domain.PriorityNone
+				m.editTaskFormField = 0
+				m.editTaskID = 0
+				return m, m.loadTasks
 			}
 		}
 
-	case "right", "l":
-		// Cycle priority forward (only when on priority field)
-		if m.newTaskFormField == 2 {
-			if m.newTaskPriority < domain.PriorityHigh {
-				m.newTaskPriority++
-			} else {
-				m.newTaskPriority = domain.PriorityNone
-			}
+	case "tab":
+		switch m.editTaskFormField {
+		case 0:
+			m.editTaskFormField = 1
+			m.editTaskTitle.Blur()
+			m.editTaskDescription.Focus()
+		case 1:
+			m.editTaskFormField = 2
+			m.editTaskDescription.Blur()
+		case 2:
+			m.editTaskFormField = 0
+			m.editTaskTitle.Focus()
 		}
 
 	default:
-		switch m.newTaskFormField {
-		case 0:
-			m.newTaskTitle, cmd = m.newTaskTitle.Update(msg)
-		case 1:
-			m.newTaskDescription, cmd = m.newTaskDescription.Update(msg)
+		// Handle priority field navigation or text input
+		if m.editTaskFormField == 2 {
+			// On priority field - handle arrow keys
+			switch key {
+			case "left", "h":
+				if m.editTaskPriority > domain.PriorityNone {
+					m.editTaskPriority--
+				} else {
+					m.editTaskPriority = domain.PriorityHigh
+				}
+			case "right", "l":
+				if m.editTaskPriority < domain.PriorityHigh {
+					m.editTaskPriority++
+				} else {
+					m.editTaskPriority = domain.PriorityNone
+				}
+			}
+		} else {
+			// On text fields - pass all keys to text input
+			switch m.editTaskFormField {
+			case 0:
+				m.editTaskTitle, cmd = m.editTaskTitle.Update(msg)
+			case 1:
+				m.editTaskDescription, cmd = m.editTaskDescription.Update(msg)
+			}
 		}
 	}
 
@@ -383,6 +519,10 @@ func (m Model) renderNewTaskView() string {
 	return views.RenderNewTaskView(m.newTaskTitle, m.newTaskDescription, m.newTaskPriority, m.newTaskFormField, m.width, m.height)
 }
 
+func (m Model) renderEditTaskView() string {
+	return views.RenderEditTaskView(m.editTaskTitle, m.editTaskDescription, m.editTaskPriority, m.editTaskFormField, m.width, m.height)
+}
+
 func generateHelpContent() string {
 	var b strings.Builder
 
@@ -400,6 +540,7 @@ func generateHelpContent() string {
 
 	b.WriteString(styles.HelpKeyStyle.Render("Command Mode") + "\n")
 	b.WriteString("  :new-task                 Create a new task\n")
+	b.WriteString("  :edit                     Edit selected task\n")
 	b.WriteString("  :done                     Mark task as completed\n")
 	b.WriteString("  :truncate-completed-task  Delete all completed tasks\n")
 	b.WriteString("  tab                       Auto-complete command\n")
@@ -420,6 +561,7 @@ func generateHelpContent() string {
 // Available commands for tab completion
 var availableCommands = []string{
 	"new-task",
+	"edit",
 	"done",
 	"truncate-completed-task",
 }

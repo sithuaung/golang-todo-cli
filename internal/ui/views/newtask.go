@@ -11,52 +11,65 @@ import (
 )
 
 func RenderNewTaskView(titleInput textinput.Model, descInput textinput.Model, priority domain.Priority, currentField int, width int, height int) string {
+	// Match list view width calculation
+	contentWidth := max((width*2)/3, 90)
+
 	var b strings.Builder
 
-	b.WriteString(styles.DetailTitleStyle.Render("Create New Task"))
+	b.WriteString(styles.SectionTitleStyle.Render("Create New Task"))
 	b.WriteString("\n\n")
 
 	// Title field
-	b.WriteString(styles.InputLabelStyle.Render("Title:"))
-	b.WriteString("\n")
-	titleStyle := styles.InputStyle
+	titleLabel := styles.DetailLabelStyle.Render("Title")
 	if currentField == 0 {
-		titleStyle = titleStyle.Bold(true).Foreground(lipgloss.Color("111"))
+		titleLabel = styles.HelpKeyStyle.Render("Title")
 	}
-	b.WriteString(titleStyle.Render(titleInput.View()))
+	b.WriteString(titleLabel)
+	b.WriteString("\n")
+	b.WriteString(titleInput.View())
 	b.WriteString("\n\n")
 
 	// Description field
-	b.WriteString(styles.InputLabelStyle.Render("Description:"))
-	b.WriteString("\n")
-	descStyle := styles.InputStyle
+	descLabel := styles.DetailLabelStyle.Render("Description")
 	if currentField == 1 {
-		descStyle = descStyle.Bold(true).Foreground(lipgloss.Color("111"))
+		descLabel = styles.HelpKeyStyle.Render("Description")
 	}
-	b.WriteString(descStyle.Render(descInput.View()))
+	b.WriteString(descLabel)
+	b.WriteString("\n")
+	b.WriteString(descInput.View())
 	b.WriteString("\n\n")
 
 	// Priority field
-	b.WriteString(styles.InputLabelStyle.Render("Priority:"))
+	priorityLabel := styles.DetailLabelStyle.Render("Priority")
+	if currentField == 2 {
+		priorityLabel = styles.HelpKeyStyle.Render("Priority")
+	}
+	b.WriteString(priorityLabel)
 	b.WriteString("\n")
-	prioritySelector := renderPrioritySelector(priority, currentField == 2)
-	b.WriteString(prioritySelector)
+	b.WriteString(renderPrioritySelector(priority, currentField == 2))
+	b.WriteString("\n\n")
+
+	// Divider
+	b.WriteString(styles.TableDividerStyle.Render(strings.Repeat("─", contentWidth-8)))
 	b.WriteString("\n\n")
 
 	// Instructions
 	if currentField == 2 {
-		b.WriteString(styles.InfoStyle.Render("←/→: Change priority | Tab: Switch fields | Enter: Create | Esc: Cancel"))
+		b.WriteString(styles.InfoStyle.Render("← → Change priority  |  Tab Switch fields  |  Enter Create  |  Esc Cancel"))
 	} else {
-		b.WriteString(styles.InfoStyle.Render("Tab: Switch fields | Enter: Next/Create | Esc: Cancel"))
+		b.WriteString(styles.InfoStyle.Render("Tab Switch fields  |  Enter Next/Create  |  Esc Cancel"))
 	}
 
-	content := styles.BorderStyle.Render(b.String())
+	content := styles.BorderStyle.
+		Width(contentWidth).
+		MarginTop(1).
+		Render(b.String())
 
 	return lipgloss.Place(
 		width,
 		height,
 		lipgloss.Center,
-		lipgloss.Center,
+		lipgloss.Top,
 		content,
 	)
 }
@@ -74,7 +87,7 @@ func renderPrioritySelector(selected domain.Priority, focused bool) string {
 		style := lipgloss.NewStyle().Padding(0, 1)
 		if p == selected {
 			if focused {
-				style = style.Background(lipgloss.Color("111")).Foreground(lipgloss.Color("0")).Bold(true)
+				style = styles.PrioritySelectedStyle
 			} else {
 				style = style.Background(lipgloss.Color("240")).Foreground(lipgloss.Color("255"))
 			}

@@ -9,35 +9,47 @@ import (
 )
 
 func RenderDetailView(task *domain.Task, width int, height int) string {
+	// Match list view width calculation
+	contentWidth := max((width*2)/3, 90)
+
 	if task == nil {
 		return lipgloss.Place(
 			width,
 			height,
 			lipgloss.Center,
-			lipgloss.Center,
-			"No task selected",
+			lipgloss.Top,
+			styles.BorderStyle.
+				Width(contentWidth).
+				MarginTop(1).
+				Render("No task selected"),
 		)
 	}
 
 	var b strings.Builder
 
 	// Title
-	b.WriteString(styles.DetailTitleStyle.Render(task.Title))
+	b.WriteString(styles.SectionTitleStyle.Render("Task Details"))
 	b.WriteString("\n\n")
 
-	// Status
-	b.WriteString(styles.DetailLabelStyle.Render("Status: "))
-	statusText := string(task.Status)
+	// Task title
+	b.WriteString(styles.DetailLabelStyle.Render("Title"))
+	b.WriteString("\n")
+	b.WriteString(styles.DetailValueStyle.Render(task.Title))
+	b.WriteString("\n\n")
+
+	// Status and Priority on same conceptual level
+	b.WriteString(styles.DetailLabelStyle.Render("Status"))
+	b.WriteString("\n")
 	if task.IsCompleted() {
-		statusText = styles.SuccessStyle.Render("✓ " + statusText)
+		b.WriteString(styles.SuccessStyle.Render("✓ " + string(task.Status)))
 	} else {
-		statusText = styles.InfoStyle.Render("○ " + statusText)
+		b.WriteString(styles.InfoStyle.Render("○ " + string(task.Status)))
 	}
-	b.WriteString(statusText)
 	b.WriteString("\n\n")
 
 	// Priority
-	b.WriteString(styles.DetailLabelStyle.Render("Priority: "))
+	b.WriteString(styles.DetailLabelStyle.Render("Priority"))
+	b.WriteString("\n")
 	priorityIcon := task.Priority.Icon()
 	if priorityIcon != "" {
 		b.WriteString(priorityIcon + " ")
@@ -47,34 +59,41 @@ func RenderDetailView(task *domain.Task, width int, height int) string {
 
 	// Description
 	if task.Description != "" {
-		b.WriteString(styles.DetailLabelStyle.Render("Description:"))
+		b.WriteString(styles.DetailLabelStyle.Render("Description"))
 		b.WriteString("\n")
 		b.WriteString(styles.DetailValueStyle.Render(task.Description))
 		b.WriteString("\n\n")
 	}
 
-	// Created at
-	b.WriteString(styles.DetailLabelStyle.Render("Created: "))
+	// Timestamps section
+	b.WriteString(styles.TableDividerStyle.Render(strings.Repeat("─", contentWidth-8)))
+	b.WriteString("\n\n")
+
+	b.WriteString(styles.DetailLabelStyle.Render("Created"))
+	b.WriteString("  ")
 	b.WriteString(styles.DetailValueStyle.Render(task.CreatedAt.Format("Jan 02, 2006 at 15:04")))
 	b.WriteString("\n")
 
-	// Completed at
 	if task.CompletedAt != nil {
-		b.WriteString(styles.DetailLabelStyle.Render("Completed: "))
+		b.WriteString(styles.DetailLabelStyle.Render("Completed"))
+		b.WriteString("  ")
 		b.WriteString(styles.DetailValueStyle.Render(task.CompletedAt.Format("Jan 02, 2006 at 15:04")))
 		b.WriteString("\n")
 	}
 
 	b.WriteString("\n")
-	b.WriteString(styles.InfoStyle.Render("Press 'esc' to go back"))
+	b.WriteString(styles.InfoStyle.Render("Press Esc to go back"))
 
-	content := styles.BorderStyle.Render(b.String())
+	content := styles.BorderStyle.
+		Width(contentWidth).
+		MarginTop(1).
+		Render(b.String())
 
 	return lipgloss.Place(
 		width,
 		height,
 		lipgloss.Center,
-		lipgloss.Center,
+		lipgloss.Top,
 		content,
 	)
 }

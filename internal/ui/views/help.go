@@ -12,7 +12,7 @@ func RenderHelpView(helpContent string, width int, height int) string {
 		width,
 		height,
 		lipgloss.Center,
-		lipgloss.Top,
+		lipgloss.Center,
 		content,
 	)
 }

@@ -53,7 +53,7 @@ var (
 				Bold(true)
 
 	TaskCompletedStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("255")).
+				Foreground(lipgloss.Color("250")).
 				Strikethrough(true)
 
 	TaskTitleStyle = lipgloss.NewStyle().
@@ -144,7 +144,7 @@ var (
 				Padding(0, 1)
 
 	TableRowStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("189")).
+			Foreground(lipgloss.Color("255")).
 			Padding(0, 1)
 
 	TableRowSelectedStyle = lipgloss.NewStyle().
@@ -154,7 +154,7 @@ var (
 				Bold(true)
 
 	TableRowCompletedStyle = lipgloss.NewStyle().
-				Foreground(mutedColor).
+				Foreground(lipgloss.Color("250")).
 				Strikethrough(true).
 				Padding(0, 1)
 

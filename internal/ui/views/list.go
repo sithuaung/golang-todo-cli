@@ -19,6 +19,9 @@ const (
 
 func RenderListView(tasks []domain.Task, cursor int, activeColumn int, width int, height int) string {
 	contentWidth := max((width*2)/3, 90)
+	if (width-contentWidth)%2 != 0 {
+		contentWidth--
+	}
 
 	if len(tasks) == 0 {
 		return renderEmptyState(width, height, contentWidth)
@@ -67,7 +70,7 @@ func RenderListView(tasks []domain.Task, cursor int, activeColumn int, width int
 		width,
 		height,
 		lipgloss.Center,
-		lipgloss.Top,
+		lipgloss.Center,
 		bordered,
 	)
 }
@@ -110,7 +113,7 @@ func renderEmptyState(width, height, contentWidth int) string {
 		width,
 		height,
 		lipgloss.Center,
-		lipgloss.Top,
+		lipgloss.Center,
 		borderedEmpty,
 	)
 }
@@ -120,7 +123,7 @@ func renderTableSection(title string, tasks []domain.Task, cursor int, isActiveS
 
 	// Section title with count
 	titleWithCount := fmt.Sprintf("%s (%d)", title, len(tasks))
-	content.WriteString(styles.SectionTitleStyle.Render(titleWithCount) + "\n\n")
+	content.WriteString(styles.SectionTitleStyle.Render(titleWithCount) + "\n")
 
 	if len(tasks) == 0 {
 		content.WriteString(styles.InfoStyle.Render("  No tasks") + "\n")

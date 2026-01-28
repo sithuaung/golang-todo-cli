@@ -17,7 +17,7 @@ func RenderDetailView(task *domain.Task, width int, height int) string {
 			width,
 			height,
 			lipgloss.Center,
-			lipgloss.Top,
+			lipgloss.Center,
 			styles.BorderStyle.
 				Width(contentWidth).
 				MarginTop(1).
@@ -93,7 +93,7 @@ func RenderDetailView(task *domain.Task, width int, height int) string {
 		width,
 		height,
 		lipgloss.Center,
-		lipgloss.Top,
+		lipgloss.Center,
 		content,
 	)
 }

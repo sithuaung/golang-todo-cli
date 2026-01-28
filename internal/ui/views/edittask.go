@@ -69,7 +69,7 @@ func RenderEditTaskView(titleInput textinput.Model, descInput textinput.Model, p
 		width,
 		height,
 		lipgloss.Center,
-		lipgloss.Top,
+		lipgloss.Center,
 		content,
 	)
 }

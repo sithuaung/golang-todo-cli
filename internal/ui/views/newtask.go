@@ -69,7 +69,7 @@ func RenderNewTaskView(titleInput textinput.Model, descInput textinput.Model, pr
 		width,
 		height,
 		lipgloss.Center,
-		lipgloss.Top,
+		lipgloss.Center,
 		content,
 	)
 }

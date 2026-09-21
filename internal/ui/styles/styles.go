@@ -10,8 +10,13 @@ var (
 	successColor   = lipgloss.Color("150") // Green
 	warningColor   = lipgloss.Color("208") // Orange
 	errorColor     = lipgloss.Color("203") // Red
-	mutedColor     = lipgloss.Color("243") // Medium gray - visible but muted
-	borderColor    = lipgloss.Color("239") // Warm gray border
+	mutedColor     = lipgloss.AdaptiveColor{Light: "238", Dark: "243"}
+	borderColor    = lipgloss.AdaptiveColor{Light: "242", Dark: "239"}
+
+	// Text on the terminal background follows its light/dark appearance.
+	textColor      = lipgloss.AdaptiveColor{Light: "235", Dark: "189"}
+	rowColor       = lipgloss.AdaptiveColor{Light: "235", Dark: "255"}
+	completedColor = lipgloss.AdaptiveColor{Light: "240", Dark: "250"}
 
 	// Base styles
 	BaseStyle = lipgloss.NewStyle().
@@ -47,13 +52,13 @@ var (
 			Padding(0, 2)
 
 	TaskItemSelectedStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("16")).
+				Foreground(lipgloss.Color("#ffffff")).
 				Background(primaryColor).
 				Padding(0, 2).
 				Bold(true)
 
 	TaskCompletedStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("250")).
+				Foreground(completedColor).
 				Strikethrough(true)
 
 	TaskTitleStyle = lipgloss.NewStyle().
@@ -71,7 +76,7 @@ var (
 				Bold(true)
 
 	DetailValueStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("189"))
+				Foreground(textColor)
 
 	// Help view styles
 	HelpTitleStyle = lipgloss.NewStyle().
@@ -85,7 +90,7 @@ var (
 			Bold(true)
 
 	HelpDescStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("189"))
+			Foreground(textColor)
 
 	// Border styles
 	BorderStyle = lipgloss.NewStyle().
@@ -95,7 +100,7 @@ var (
 
 	// Input styles
 	InputStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("189"))
+			Foreground(textColor)
 
 	InputLabelStyle = lipgloss.NewStyle().
 			Foreground(secondaryColor).
@@ -128,13 +133,13 @@ var (
 				Bold(true)
 
 	PrioritySelectedStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("16")).
+				Foreground(lipgloss.Color("#ffffff")).
 				Background(primaryColor).
 				Padding(0, 1).
 				Bold(true)
 
 	PriorityUnselectedStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("189")).
+				Foreground(textColor).
 				Padding(0, 1)
 
 	// Table styles (Claude Code welcome screen style)
@@ -144,17 +149,17 @@ var (
 				Padding(0, 1)
 
 	TableRowStyle = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("255")).
+			Foreground(rowColor).
 			Padding(0, 1)
 
 	TableRowSelectedStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("16")).
+				Foreground(lipgloss.Color("#ffffff")).
 				Background(primaryColor).
 				Padding(0, 1).
 				Bold(true)
 
 	TableRowCompletedStyle = lipgloss.NewStyle().
-				Foreground(lipgloss.Color("250")).
+				Foreground(completedColor).
 				Strikethrough(true).
 				Padding(0, 1)
 

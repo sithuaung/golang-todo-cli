@@ -2,6 +2,8 @@ package ui
 
 import (
 	"fmt"
+	"os/exec"
+	"regexp"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -307,9 +309,29 @@ func (m Model) handleDetailViewKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "esc", "q":
 		m.currentView = ListView
 		m.detailTask = nil
+	case "o":
+		if m.detailTask != nil {
+			if url := urlPattern.FindString(m.detailTask.Description); url != "" {
+				openURL(url)
+			}
+		}
 	}
 
 	return m, nil
+}
+
+var urlPattern = regexp.MustCompile(`https?://\S+`)
+
+var larkPattern = regexp.MustCompile(`^https?://[^/]*(larksuite\.com|larkoffice\.com|feishu\.cn)/`)
+
+func openURL(url string) {
+	if larkPattern.MatchString(url) {
+		// Fall back to the browser if the Lark app isn't installed.
+		if exec.Command("open", "-b", "com.larksuite.larkApp", url).Run() == nil {
+			return
+		}
+	}
+	_ = exec.Command("open", url).Start()
 }
 
 // Help view handlers

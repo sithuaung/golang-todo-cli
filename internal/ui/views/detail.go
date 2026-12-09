@@ -82,7 +82,7 @@ func RenderDetailView(task *domain.Task, width int, height int) string {
 	}
 
 	b.WriteString("\n")
-	b.WriteString(styles.InfoStyle.Render("Press Esc to go back"))
+	b.WriteString(styles.InfoStyle.Render("o Open link  |  Esc Back"))
 
 	content := styles.BorderStyle.
 		Width(contentWidth).
